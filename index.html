@@ -396,12 +396,30 @@ const svcLayers = {};
 
 let parcelasData = null;
 let parcelaHighlightLayer = null;
+let parcelasLayer = null;
+const PARCELAS_ZOOM_MIN = 15; // por debajo de este zoom no se dibujan (serían rayitas ilegibles y recargarían el mapa)
+
+function actualizarVisibilidadParcelas() {
+  if (!parcelasLayer) return;
+  if (map.getZoom() >= PARCELAS_ZOOM_MIN) {
+    if (!map.hasLayer(parcelasLayer)) map.addLayer(parcelasLayer);
+  } else {
+    if (map.hasLayer(parcelasLayer)) map.removeLayer(parcelasLayer);
+  }
+}
 
 // El archivo de parcelas pesa ~10 MB (28.700 lotes), así que se carga aparte
 // y en paralelo, sin bloquear el resto de la app mientras llega.
 fetch('parcelario_funes.geojson').then(r => r.json()).then(data => {
   for (const f of data.features) f._bbox = turf.bbox(f);
   parcelasData = data;
+  parcelasLayer = L.geoJSON(data, {
+    renderer: L.canvas(),
+    interactive: false,
+    style: { color: '#555', weight: 1, opacity: 0.55, fill: false }
+  });
+  map.on('zoomend', actualizarVisibilidadParcelas);
+  actualizarVisibilidadParcelas();
 }).catch(err => console.warn('No se pudo cargar el parcelario:', err));
 
 function parcelaInfo(pt) {
@@ -706,6 +724,7 @@ function ubicarPunto(lat, lon) {
   if (marker) map.removeLayer(marker);
   marker = L.marker([lat, lon]).addTo(map);
   map.setView([lat, lon], 17);
+  actualizarVisibilidadParcelas();
 
   const pt = turf.point([lon, lat]);
   const parcela = parcelaInfo(pt);
