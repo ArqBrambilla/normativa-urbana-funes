@@ -351,6 +351,7 @@ function fichaHTML(p, tieneEje, parcela) {
     <div class="card">
       <span class="zona-badge">${p.cod_zona}</span>
       ${catastroHTML(parcela)}
+      <div style="font-size:11px; color:#999; margin:10px 0 2px; padding-top:8px; border-top:1px solid #eee; text-transform:uppercase; letter-spacing:.03em;">Índices urbanísticos de la zona — no son datos catastrales de tu lote</div>
       ${tieneEje ? '<div style="font-size:11px; color:#888; margin-top:6px;">Estos son los índices generales de la zona. El eje especial de arriba tiene prioridad para el frente del lote sobre esa calle.</div>' : ''}
       ${aeConsolidadaHTML(p)}
       <table>
@@ -596,30 +597,13 @@ Promise.all([
   geoLayer = L.geoJSON(data, {
     style: f => ({ color: colorFor(f.properties.zona_grupo), weight: 1, fillColor: colorFor(f.properties.zona_grupo), fillOpacity: 0.35 }),
     onEachFeature: (f, lyr) => {
-      lyr.on('click', (e) => {
-        clearHighlight();
-        highlighted = lyr;
-        lyr.setStyle({ weight: 3, color: '#111', fillOpacity: 0.55 });
-        const pt = turf.point([e.latlng.lng, e.latlng.lat]);
-        const parcela = parcelaInfo(pt);
-        mostrarContornoParcela(parcela);
-        let html = estaDentroDeAlguno(pt, aguaData) ? aguaWarningHTML() : '';
-        let tieneEjeClick = false;
-        if (ejesData) {
-          for (const ej of ejesData.features) {
-            const buf = turf.buffer(ej, EJE_BUFFER_KM, { units: 'kilometers' });
-            if (turf.booleanPointInPolygon(pt, buf)) { html += ejeFichaHTML(ej.properties); tieneEjeClick = true; }
-          }
-        }
-        html += fichaHTML(f.properties, tieneEjeClick, parcela);
-        html += serviciosHTML(pt);
-        document.getElementById('result').innerHTML = html;
-        recalcSimulador();
-      });
       lyr.on('mouseover', () => lyr.setStyle({ fillOpacity: 0.6 }));
       lyr.on('mouseout', () => lyr.setStyle({ fillOpacity: 0.35 }));
     }
   }).addTo(map);
+  // El click se maneja a nivel mapa (no por feature) para que siga funcionando
+  // aunque el usuario haya apagado la capa "Áreas urbanas" desde el panel.
+  map.on('click', (e) => mostrarFichaEnPunto(e.latlng));
 
   ejesLayer = L.geoJSON(ejes, {
     style: { color: '#b8860b', weight: 4, dashArray: '2 6' },
@@ -737,13 +721,13 @@ function serviciosHTML(pt) {
   </div>`;
 }
 
-function ubicarPunto(lat, lon) {
-  if (marker) map.removeLayer(marker);
-  marker = L.marker([lat, lon]).addTo(map);
-  map.setView([lat, lon], 17);
-  actualizarVisibilidadParcelas();
-
-  const pt = turf.point([lon, lat]);
+// Busca zona + eje + agua + parcela para un punto y arma la ficha. Se usa tanto
+// para el click en el mapa como para una dirección buscada, y funciona aunque la
+// capa "Áreas urbanas" esté apagada: la búsqueda de zona recorre geoLayer por
+// datos, no depende de que esté agregada al mapa ni de que el click caiga sobre
+// un polígono visible.
+function mostrarFichaEnPunto(latlng) {
+  const pt = turf.point([latlng.lng, latlng.lat]);
   const parcela = parcelaInfo(pt);
   mostrarContornoParcela(parcela);
   let found = null;
@@ -772,11 +756,19 @@ function ubicarPunto(lat, lon) {
   if (found) {
     html += fichaHTML(found, !!ejeHTML, parcela);
   } else if (!ejeHTML && !enRestriccionAgua) {
-    html += '<p class="empty-hint">Esa dirección está fuera de las zonas con índices cargados todavía (ej. AR5, AR6, Área Industrial), o fuera del ejido relevado.</p>';
+    html += '<p class="empty-hint">Ese punto está fuera de las zonas con índices cargados todavía (ej. AR5, AR6, Área Industrial), o fuera del ejido relevado.</p>';
   }
   html += serviciosHTML(pt);
   document.getElementById('result').innerHTML = html;
   recalcSimulador();
+}
+
+function ubicarPunto(lat, lon) {
+  if (marker) map.removeLayer(marker);
+  marker = L.marker([lat, lon]).addTo(map);
+  map.setView([lat, lon], 17);
+  actualizarVisibilidadParcelas();
+  mostrarFichaEnPunto(L.latLng(lat, lon));
 }
 
 // Nominatim no entiende "calle A y calle B" como una esquina: lo trata como texto libre,
