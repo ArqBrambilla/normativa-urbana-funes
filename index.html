@@ -436,7 +436,43 @@ let geoData = null;
 let geoLayer = null;
 let ejesData = null;
 let ejesLayer = null;
-const EJE_BUFFER_KM = 0.03; // ~30m, aproximación del fondo del lote frentista + margen de geocoding
+const EJE_BUFFER_KM = 0.03; // ~30m, fallback cuando no se identificó el lote (ver puntoCercaDeEje)
+const EJE_FRENTE_MAX_DIST_M = 15; // cuánto puede separar un lado del lote de la calle eje
+const EJE_FRENTE_MAX_ANGULO = 30; // grados de tolerancia para considerar un lado "paralelo" al eje
+
+// Un lote es frentista de un eje si alguno de sus LADOS corre pegado y paralelo
+// a la calle (no alcanza con que una esquina del lote esté cerca: eso también pasa
+// en una esquina con la calle transversal, que no es la que da el frente).
+function loteEsFrentistaDeEje(parcela, ejeFeature) {
+  const ring = parcela.geometry.type === 'Polygon' ? parcela.geometry.coordinates[0] : null;
+  if (!ring) return false;
+  const ejeLines = turf.flatten(ejeFeature).features;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const a = ring[i], b = ring[i + 1];
+    const edgeMid = turf.midpoint(turf.point(a), turf.point(b));
+    const edgeBearing = turf.bearing(turf.point(a), turf.point(b));
+    for (const line of ejeLines) {
+      const nearest = turf.nearestPointOnLine(line, edgeMid, { units: 'meters' });
+      if (nearest.properties.dist > EJE_FRENTE_MAX_DIST_M) continue;
+      const idx = nearest.properties.index;
+      const coords = line.geometry.coordinates;
+      const p1 = coords[idx], p2 = coords[Math.min(idx + 1, coords.length - 1)];
+      if (!p1 || !p2) continue;
+      const lineBearing = turf.bearing(turf.point(p1), turf.point(p2));
+      let diff = Math.abs(edgeBearing - lineBearing) % 180;
+      if (diff > 90) diff = 180 - diff;
+      if (diff <= EJE_FRENTE_MAX_ANGULO) return true;
+    }
+  }
+  return false;
+}
+
+// Fallback cuando no se pudo identificar el lote (p. ej. no está en el parcelario):
+// mismo buffer de siempre alrededor del punto clickeado.
+function puntoCercaDeEje(pt, ejeFeature) {
+  const buf = turf.buffer(ejeFeature, EJE_BUFFER_KM, { units: 'kilometers' });
+  return turf.booleanPointInPolygon(pt, buf);
+}
 
 function ejeFichaHTML(p) {
   return `
@@ -800,11 +836,7 @@ function mostrarFichaEnPunto(latlng) {
   let ejeHTML = '';
   if (ejesData) {
     for (const f of ejesData.features) {
-      const buf = turf.buffer(f, EJE_BUFFER_KM, { units: 'kilometers' });
-      // Si encontramos el lote completo, nos fijamos si EL LOTE (no el pixel exacto
-      // donde tocaste) cae en la franja del eje. Así no importa si clickeaste cerca
-      // del fondo de un lote profundo: si el lote es frentista, igual se detecta.
-      const esFrentista = parcela ? turf.booleanIntersects(parcela, buf) : turf.booleanPointInPolygon(pt, buf);
+      const esFrentista = parcela ? loteEsFrentistaDeEje(parcela, f) : puntoCercaDeEje(pt, f);
       if (esFrentista) { ejeHTML += ejeFichaHTML(f.properties); }
     }
   }
