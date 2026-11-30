@@ -796,7 +796,11 @@ function mostrarFichaEnPunto(latlng) {
   if (ejesData) {
     for (const f of ejesData.features) {
       const buf = turf.buffer(f, EJE_BUFFER_KM, { units: 'kilometers' });
-      if (turf.booleanPointInPolygon(pt, buf)) { ejeHTML += ejeFichaHTML(f.properties); }
+      // Si encontramos el lote completo, nos fijamos si EL LOTE (no el pixel exacto
+      // donde tocaste) cae en la franja del eje. Así no importa si clickeaste cerca
+      // del fondo de un lote profundo: si el lote es frentista, igual se detecta.
+      const esFrentista = parcela ? turf.booleanIntersects(parcela, buf) : turf.booleanPointInPolygon(pt, buf);
+      if (esFrentista) { ejeHTML += ejeFichaHTML(f.properties); }
     }
   }
   const enRestriccionAgua = estaDentroDeAlguno(pt, aguaData);
