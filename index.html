@@ -96,7 +96,15 @@
     <details class="card" id="layersPanel" open>
       <summary>Capas del mapa</summary>
       <div class="layer-group-title">Normativa</div>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleZonificacion" checked />
+        Áreas urbanas (zonificación por colores)
+      </label>
       <div id="legendZonas"></div>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleParcelas" checked />
+        Parcelario (líneas de lote)
+      </label>
       <label class="layer-toggle">
         <input type="checkbox" id="toggleAgua" checked />
         <span class="legend-swatch" style="background:#64b5f6"></span> Restricción curso de agua
@@ -397,11 +405,12 @@ const svcLayers = {};
 let parcelasData = null;
 let parcelaHighlightLayer = null;
 let parcelasLayer = null;
+let parcelasVisibleToggle = true;
 const PARCELAS_ZOOM_MIN = 15; // por debajo de este zoom no se dibujan (serían rayitas ilegibles y recargarían el mapa)
 
 function actualizarVisibilidadParcelas() {
   if (!parcelasLayer) return;
-  if (map.getZoom() >= PARCELAS_ZOOM_MIN) {
+  if (parcelasVisibleToggle && map.getZoom() >= PARCELAS_ZOOM_MIN) {
     if (!map.hasLayer(parcelasLayer)) map.addLayer(parcelasLayer);
   } else {
     if (map.hasLayer(parcelasLayer)) map.removeLayer(parcelasLayer);
@@ -641,6 +650,14 @@ Promise.all([
   document.getElementById('searchStatus').textContent = 'Error cargando datos: ' + err;
 });
 
+document.getElementById('toggleZonificacion').addEventListener('change', e => {
+  if (!geoLayer) return;
+  if (e.target.checked) map.addLayer(geoLayer); else map.removeLayer(geoLayer);
+});
+document.getElementById('toggleParcelas').addEventListener('change', e => {
+  parcelasVisibleToggle = e.target.checked;
+  actualizarVisibilidadParcelas();
+});
 document.getElementById('toggleAgua').addEventListener('change', e => {
   if (!aguaLayer) return;
   if (e.target.checked) map.addLayer(aguaLayer); else map.removeLayer(aguaLayer);
