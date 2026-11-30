@@ -810,8 +810,11 @@ function mostrarFichaEnPunto(latlng) {
   if (ejeHTML) html += ejeHTML;
   if (found) {
     html += fichaHTML(found, !!ejeHTML);
-  } else if (!ejeHTML && !enRestriccionAgua) {
-    html += '<p class="empty-hint">Ese punto está fuera de las zonas con índices cargados todavía (ej. AR5, AR6, Área Industrial), o fuera del ejido relevado.</p>';
+  } else {
+    if (!ejeHTML && !enRestriccionAgua) {
+      html += '<p class="empty-hint">Ese punto está fuera de las zonas con índices cargados todavía (ej. AR5, AR6, Área Industrial), o fuera del ejido relevado.</p>';
+    }
+    html += normativaGeneralHTML();
   }
   html += serviciosHTML(pt);
   document.getElementById('result').innerHTML = html;
