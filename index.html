@@ -147,13 +147,18 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
 <script>
-const map = L.map('map', { zoomControl: true });
+// El mapa base de Esri solo tiene tiles propios hasta zoom 16 (maxNativeZoom);
+// más allá de eso, Leaflet agranda esos mismos tiles (se ven un poco borrosos)
+// para permitir acercarse más y clickear lotes puntuales con comodidad.
+const map = L.map('map', { zoomControl: true, maxZoom: 20 });
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-  maxZoom: 16,
+  maxZoom: 20,
+  maxNativeZoom: 16,
   attribution: '&copy; Esri'
 }).addTo(map);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-  maxZoom: 16
+  maxZoom: 20,
+  maxNativeZoom: 16
 }).addTo(map);
 
 const palette = {
@@ -824,7 +829,7 @@ function mostrarFichaEnPunto(latlng) {
 function ubicarPunto(lat, lon) {
   if (marker) map.removeLayer(marker);
   marker = L.marker([lat, lon]).addTo(map);
-  map.setView([lat, lon], 17);
+  map.setView([lat, lon], 18);
   actualizarVisibilidadParcelas();
   mostrarFichaEnPunto(L.latLng(lat, lon));
 }
