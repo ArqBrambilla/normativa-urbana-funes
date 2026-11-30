@@ -437,7 +437,7 @@ let geoLayer = null;
 let ejesData = null;
 let ejesLayer = null;
 const EJE_BUFFER_KM = 0.03; // ~30m, fallback cuando no se identificó el lote (ver puntoCercaDeEje)
-const EJE_FRENTE_MAX_DIST_M = 15; // cuánto puede separar un lado del lote de la calle eje
+const EJE_FRENTE_MAX_DIST_M = 22; // cuánto puede separar un lado del lote de la calle eje (avenidas anchas como Illia necesitan más margen que una calle común)
 const EJE_FRENTE_MAX_ANGULO = 30; // grados de tolerancia para considerar un lado "paralelo" al eje
 
 // Un lote es frentista de un eje si alguno de sus LADOS corre pegado y paralelo
