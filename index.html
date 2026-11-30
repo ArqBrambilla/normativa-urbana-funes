@@ -22,6 +22,8 @@
   #searchStatus { font-size:12px; color:#888; min-height:16px; margin-bottom:10px; }
   .card { background:#fff; border:1px solid #e3e3e0; border-radius:10px; padding:12px; margin-bottom:14px; }
   .zona-badge { display:inline-block; background:#2563eb; color:#fff; font-size:12px; font-weight:600; padding:2px 9px; border-radius:6px; }
+  .lote-tooltip { background:#fff; border:1px solid #e53935; color:#b71c1c; font-size:12px; font-weight:600; padding:3px 8px; border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,0.25); }
+  .lote-tooltip::before { display:none; }
   .card table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
   .card td { padding:4px 0; border-top:1px solid #f0f0ee; }
   .card tr:first-child td { border-top:none; }
@@ -345,13 +347,11 @@ function centroManzanaValor(p) {
   return 'No';
 }
 
-function fichaHTML(p, tieneEje, parcela) {
+function fichaHTML(p, tieneEje) {
   currentZoneProps = p;
   return `
     <div class="card">
       <span class="zona-badge">${p.cod_zona}</span>
-      ${catastroHTML(parcela)}
-      <div style="font-size:11px; color:#999; margin:10px 0 2px; padding-top:8px; border-top:1px solid #eee; text-transform:uppercase; letter-spacing:.03em;">Índices urbanísticos de la zona — no son datos catastrales de tu lote</div>
       ${tieneEje ? '<div style="font-size:11px; color:#888; margin-top:6px;">Estos son los índices generales de la zona. El eje especial de arriba tiene prioridad para el frente del lote sobre esa calle.</div>' : ''}
       ${aeConsolidadaHTML(p)}
       <table>
@@ -450,16 +450,15 @@ function mostrarContornoParcela(feature) {
   parcelaHighlightLayer = L.geoJSON(feature, {
     style: { color: '#e53935', weight: 2, fill: false, dashArray: '5 3' }
   }).addTo(map);
-}
-
-function catastroHTML(feature) {
-  if (!feature) return '';
   const { numero_lote, manzana } = feature.properties;
-  if (!numero_lote && !manzana) return '';
   const partes = [];
   if (numero_lote) partes.push(`Lote N° ${numero_lote}`);
   if (manzana) partes.push(`Manzana ${manzana}`);
-  return `<div style="font-size:12px; color:#555; margin:4px 0 0;">📍 ${partes.join(' — ')}</div>`;
+  if (partes.length) {
+    parcelaHighlightLayer.bindTooltip(partes.join(' — '), {
+      permanent: true, direction: 'center', className: 'lote-tooltip'
+    }).openTooltip();
+  }
 }
 const equipEstilo = {
   salud: { color: '#d64550', icono: '✚' },
@@ -754,7 +753,7 @@ function mostrarFichaEnPunto(latlng) {
   if (enRestriccionAgua) html += aguaWarningHTML();
   if (ejeHTML) html += ejeHTML;
   if (found) {
-    html += fichaHTML(found, !!ejeHTML, parcela);
+    html += fichaHTML(found, !!ejeHTML);
   } else if (!ejeHTML && !enRestriccionAgua) {
     html += '<p class="empty-hint">Ese punto está fuera de las zonas con índices cargados todavía (ej. AR5, AR6, Área Industrial), o fuera del ejido relevado.</p>';
   }
