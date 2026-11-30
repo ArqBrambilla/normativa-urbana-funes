@@ -437,8 +437,18 @@ let geoLayer = null;
 let ejesData = null;
 let ejesLayer = null;
 const EJE_BUFFER_KM = 0.03; // ~30m, fallback cuando no se identificó el lote (ver puntoCercaDeEje)
-const EJE_FRENTE_MAX_DIST_M = 22; // cuánto puede separar un lado del lote de la calle eje (avenidas anchas como Illia necesitan más margen que una calle común)
+const EJE_FRENTE_MAX_DIST_M = 14; // cuánto puede separar un lado del lote de una calle eje común
 const EJE_FRENTE_MAX_ANGULO = 30; // grados de tolerancia para considerar un lado "paralelo" al eje
+// En un trazado en cuadrícula, media ciudad tiene lados "paralelos" a cualquier
+// calle eje con esa orientación, aunque estén a varias cuadras — por eso la
+// distancia tiene que ser chica (EJE_FRENTE_MAX_DIST_M) para no confundir un lado
+// interno del lote (que da a otro lote, no a la calle) con el frente real. Las
+// avenidas anchas necesitan más margen porque el frente real queda más lejos del
+// eje digitalizado; se agregan acá por nombre, caso por caso, nunca subiendo el
+// valor general.
+const EJE_FRENTE_MAX_DIST_POR_CALLE = {
+  'Av. Arturo Illia': 22,
+};
 
 // Un lote es frentista de un eje si alguno de sus LADOS corre pegado y paralelo
 // a la calle (no alcanza con que una esquina del lote esté cerca: eso también pasa
@@ -446,6 +456,7 @@ const EJE_FRENTE_MAX_ANGULO = 30; // grados de tolerancia para considerar un lad
 function loteEsFrentistaDeEje(parcela, ejeFeature) {
   const ring = parcela.geometry.type === 'Polygon' ? parcela.geometry.coordinates[0] : null;
   if (!ring) return false;
+  const maxDist = EJE_FRENTE_MAX_DIST_POR_CALLE[ejeFeature.properties.nombre_calle] ?? EJE_FRENTE_MAX_DIST_M;
   const ejeLines = turf.flatten(ejeFeature).features;
   for (let i = 0; i < ring.length - 1; i++) {
     const a = ring[i], b = ring[i + 1];
@@ -453,7 +464,7 @@ function loteEsFrentistaDeEje(parcela, ejeFeature) {
     const edgeBearing = turf.bearing(turf.point(a), turf.point(b));
     for (const line of ejeLines) {
       const nearest = turf.nearestPointOnLine(line, edgeMid, { units: 'meters' });
-      if (nearest.properties.dist > EJE_FRENTE_MAX_DIST_M) continue;
+      if (nearest.properties.dist > maxDist) continue;
       const idx = nearest.properties.index;
       const coords = line.geometry.coordinates;
       const p1 = coords[idx], p2 = coords[Math.min(idx + 1, coords.length - 1)];
