@@ -337,11 +337,12 @@ function centroManzanaValor(p) {
   return 'No';
 }
 
-function fichaHTML(p, tieneEje) {
+function fichaHTML(p, tieneEje, parcela) {
   currentZoneProps = p;
   return `
     <div class="card">
       <span class="zona-badge">${p.cod_zona}</span>
+      ${catastroHTML(parcela)}
       ${tieneEje ? '<div style="font-size:11px; color:#888; margin-top:6px;">Estos son los índices generales de la zona. El eje especial de arriba tiene prioridad para el frente del lote sobre esa calle.</div>' : ''}
       ${aeConsolidadaHTML(p)}
       <table>
@@ -392,6 +393,46 @@ let usosData = null;
 let equipData = null;
 const equipLayers = {};
 const svcLayers = {};
+
+let parcelasData = null;
+let parcelaHighlightLayer = null;
+
+// El archivo de parcelas pesa ~10 MB (28.700 lotes), así que se carga aparte
+// y en paralelo, sin bloquear el resto de la app mientras llega.
+fetch('parcelario_funes.geojson').then(r => r.json()).then(data => {
+  for (const f of data.features) f._bbox = turf.bbox(f);
+  parcelasData = data;
+}).catch(err => console.warn('No se pudo cargar el parcelario:', err));
+
+function parcelaInfo(pt) {
+  if (!parcelasData) return null;
+  const [lng, lat] = pt.geometry.coordinates;
+  for (const f of parcelasData.features) {
+    const [minX, minY, maxX, maxY] = f._bbox;
+    if (lng < minX || lng > maxX || lat < minY || lat > maxY) continue;
+    if (turf.booleanPointInPolygon(pt, f)) return f;
+  }
+  return null;
+}
+
+function mostrarContornoParcela(feature) {
+  if (parcelaHighlightLayer) map.removeLayer(parcelaHighlightLayer);
+  parcelaHighlightLayer = null;
+  if (!feature) return;
+  parcelaHighlightLayer = L.geoJSON(feature, {
+    style: { color: '#e53935', weight: 2, fill: false, dashArray: '5 3' }
+  }).addTo(map);
+}
+
+function catastroHTML(feature) {
+  if (!feature) return '';
+  const { numero_lote, manzana } = feature.properties;
+  if (!numero_lote && !manzana) return '';
+  const partes = [];
+  if (numero_lote) partes.push(`Lote N° ${numero_lote}`);
+  if (manzana) partes.push(`Manzana ${manzana}`);
+  return `<div style="font-size:12px; color:#555; margin:4px 0 0;">📍 ${partes.join(' — ')}</div>`;
+}
 const equipEstilo = {
   salud: { color: '#d64550', icono: '✚' },
   educacion: { color: '#2563eb', icono: '🎓' },
@@ -533,6 +574,8 @@ Promise.all([
         highlighted = lyr;
         lyr.setStyle({ weight: 3, color: '#111', fillOpacity: 0.55 });
         const pt = turf.point([e.latlng.lng, e.latlng.lat]);
+        const parcela = parcelaInfo(pt);
+        mostrarContornoParcela(parcela);
         let html = estaDentroDeAlguno(pt, aguaData) ? aguaWarningHTML() : '';
         let tieneEjeClick = false;
         if (ejesData) {
@@ -541,7 +584,7 @@ Promise.all([
             if (turf.booleanPointInPolygon(pt, buf)) { html += ejeFichaHTML(ej.properties); tieneEjeClick = true; }
           }
         }
-        html += fichaHTML(f.properties, tieneEjeClick);
+        html += fichaHTML(f.properties, tieneEjeClick, parcela);
         html += serviciosHTML(pt);
         document.getElementById('result').innerHTML = html;
         recalcSimulador();
@@ -665,6 +708,8 @@ function ubicarPunto(lat, lon) {
   map.setView([lat, lon], 17);
 
   const pt = turf.point([lon, lat]);
+  const parcela = parcelaInfo(pt);
+  mostrarContornoParcela(parcela);
   let found = null;
   clearHighlight();
   if (geoLayer) {
@@ -689,7 +734,7 @@ function ubicarPunto(lat, lon) {
   if (enRestriccionAgua) html += aguaWarningHTML();
   if (ejeHTML) html += ejeHTML;
   if (found) {
-    html += fichaHTML(found, !!ejeHTML);
+    html += fichaHTML(found, !!ejeHTML, parcela);
   } else if (!ejeHTML && !enRestriccionAgua) {
     html += '<p class="empty-hint">Esa dirección está fuera de las zonas con índices cargados todavía (ej. AR5, AR6, Área Industrial), o fuera del ejido relevado.</p>';
   }
