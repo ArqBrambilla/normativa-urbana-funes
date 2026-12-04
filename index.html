@@ -112,6 +112,35 @@
         <input type="checkbox" id="toggleAgua" checked />
         <span class="legend-swatch" style="background:#64b5f6"></span> Restricción curso de agua
       </label>
+      <div class="layer-group-title">Capas de referencia</div>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleLimiteMunicipal" checked />
+        <span class="legend-swatch" style="background:#222"></span> Límite municipal
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleEspaciosVerdes" checked />
+        <span class="legend-swatch" style="background:#4caf50"></span> Espacios verdes
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleArteriasPrimarias" />
+        <span class="legend-swatch" style="background:#e65100"></span> Arterias primarias
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleEjesRegionales" />
+        <span class="legend-swatch" style="background:#880e4f"></span> Ejes regionales (rutas)
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleZonificacionFiscal" />
+        <span class="legend-swatch" style="background:#7b1fa2"></span> Zonificación fiscal
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleCurvasNivel" />
+        <span class="legend-swatch" style="background:#8d6e63"></span> Curvas de nivel
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleCallesComunes" />
+        <span class="legend-swatch" style="background:#777"></span> Calles comunes
+      </label>
       <div class="layer-group-title">Cobertura de servicios</div>
       <label class="layer-toggle">
         <input type="checkbox" id="toggleSvcAgua" />
@@ -436,6 +465,11 @@ let geoData = null;
 let geoLayer = null;
 let ejesData = null;
 let ejesLayer = null;
+let limiteMunicipalLayer = null;
+let espaciosVerdesLayer = null;
+let arteriasPrimariasLayer = null;
+let ejesRegionalesLayer = null;
+let zonificacionFiscalLayer = null;
 const EJE_BUFFER_KM = 0.03; // ~30m, fallback cuando no se identificó el lote (ver puntoCercaDeEje)
 const EJE_FRENTE_MAX_DIST_M = 14; // cuánto puede separar un lado del lote de una calle eje común
 const EJE_FRENTE_MAX_ANGULO = 30; // grados de tolerancia para considerar un lado "paralelo" al eje
@@ -535,6 +569,52 @@ fetch('parcelario_funes.geojson').then(r => r.json()).then(data => {
   map.on('zoomend', actualizarVisibilidadParcelas);
   actualizarVisibilidadParcelas();
 }).catch(err => console.warn('No se pudo cargar el parcelario:', err));
+
+let curvasNivelLayer = null;
+let curvasNivelVisibleToggle = false;
+const CURVAS_ZOOM_MIN = 13;
+
+function actualizarVisibilidadCurvasNivel() {
+  if (!curvasNivelLayer) return;
+  if (curvasNivelVisibleToggle && map.getZoom() >= CURVAS_ZOOM_MIN) {
+    if (!map.hasLayer(curvasNivelLayer)) map.addLayer(curvasNivelLayer);
+  } else {
+    if (map.hasLayer(curvasNivelLayer)) map.removeLayer(curvasNivelLayer);
+  }
+}
+
+fetch('curvas_de_nivel.geojson').then(r => r.json()).then(data => {
+  curvasNivelLayer = L.geoJSON(data, {
+    renderer: L.canvas(),
+    interactive: false,
+    style: { color: '#8d6e63', weight: 1, opacity: 0.6 }
+  });
+  map.on('zoomend', actualizarVisibilidadCurvasNivel);
+  actualizarVisibilidadCurvasNivel();
+}).catch(err => console.warn('No se pudieron cargar las curvas de nivel:', err));
+
+let callesComunesLayer = null;
+let callesComunesVisibleToggle = false;
+const CALLES_COMUNES_ZOOM_MIN = 14;
+
+function actualizarVisibilidadCallesComunes() {
+  if (!callesComunesLayer) return;
+  if (callesComunesVisibleToggle && map.getZoom() >= CALLES_COMUNES_ZOOM_MIN) {
+    if (!map.hasLayer(callesComunesLayer)) map.addLayer(callesComunesLayer);
+  } else {
+    if (map.hasLayer(callesComunesLayer)) map.removeLayer(callesComunesLayer);
+  }
+}
+
+fetch('calles_comunes.geojson').then(r => r.json()).then(data => {
+  callesComunesLayer = L.geoJSON(data, {
+    renderer: L.canvas(),
+    interactive: false,
+    style: { color: '#777', weight: 1, opacity: 0.6 }
+  });
+  map.on('zoomend', actualizarVisibilidadCallesComunes);
+  actualizarVisibilidadCallesComunes();
+}).catch(err => console.warn('No se pudieron cargar las calles comunes:', err));
 
 function parcelaInfo(pt) {
   if (!parcelasData) return null;
@@ -688,8 +768,13 @@ Promise.all([
   fetch('ejes_funes.geojson').then(r => r.json()),
   fetch('restriccion_agua.geojson').then(r => r.json()),
   fetch('servicios_funes.json').then(r => r.json()),
-  fetch('usos_funes.json').then(r => r.json())
-]).then(([data, ejes, agua, servicios, usos]) => {
+  fetch('usos_funes.json').then(r => r.json()),
+  fetch('limite_municipal.geojson').then(r => r.json()),
+  fetch('espacios_verdes.geojson').then(r => r.json()),
+  fetch('arterias_primarias.geojson').then(r => r.json()),
+  fetch('ejes_regionales.geojson').then(r => r.json()),
+  fetch('zonificacion_fiscal.geojson').then(r => r.json())
+]).then(([data, ejes, agua, servicios, usos, limiteMun, espaciosVerdes, arteriasPrim, ejesReg, zonifFiscal]) => {
   geoData = data;
   ejesData = ejes;
   aguaData = agua;
@@ -728,6 +813,28 @@ Promise.all([
   svcLayers.cloaca = L.geoJSON(servicios.cloaca, { style: { color: '#5d4037', weight: 1, fillColor: '#8d6e63', fillOpacity: 0.25 } });
   svcLayers.cloaca.bindTooltip('Cobertura de cloaca');
 
+  limiteMunicipalLayer = L.geoJSON(limiteMun, { style: { color: '#222', weight: 2, dashArray: '6 4' } }).addTo(map);
+
+  espaciosVerdesLayer = L.geoJSON(espaciosVerdes, {
+    style: { color: '#2e7d32', weight: 1, fillColor: '#4caf50', fillOpacity: 0.4 },
+    onEachFeature: (f, lyr) => { if (f.properties.name) lyr.bindTooltip(f.properties.name); }
+  }).addTo(map);
+
+  arteriasPrimariasLayer = L.geoJSON(arteriasPrim, {
+    style: { color: '#e65100', weight: 2 },
+    onEachFeature: (f, lyr) => { if (f.properties.NAME_CALLE) lyr.bindTooltip(`Arteria primaria: ${f.properties.NAME_CALLE}`, { sticky: true }); }
+  });
+
+  ejesRegionalesLayer = L.geoJSON(ejesReg, {
+    style: { color: '#880e4f', weight: 3 },
+    onEachFeature: (f, lyr) => { if (f.properties.NAME_CALLE) lyr.bindTooltip(`Eje regional: ${f.properties.NAME_CALLE}`, { sticky: true }); }
+  });
+
+  zonificacionFiscalLayer = L.geoJSON(zonifFiscal, {
+    style: { color: '#7b1fa2', weight: 1, dashArray: '3 3', fillColor: '#ce93d8', fillOpacity: 0.2 },
+    onEachFeature: (f, lyr) => { if (f.properties.ZONA_FISCA != null) lyr.bindTooltip(`Zona fiscal ${f.properties.ZONA_FISCA}`, { sticky: true }); }
+  });
+
   requestAnimationFrame(() => {
     map.invalidateSize();
     map.fitBounds(geoLayer.getBounds());
@@ -748,6 +855,34 @@ document.getElementById('toggleParcelas').addEventListener('change', e => {
 document.getElementById('toggleAgua').addEventListener('change', e => {
   if (!aguaLayer) return;
   if (e.target.checked) map.addLayer(aguaLayer); else map.removeLayer(aguaLayer);
+});
+document.getElementById('toggleLimiteMunicipal').addEventListener('change', e => {
+  if (!limiteMunicipalLayer) return;
+  if (e.target.checked) map.addLayer(limiteMunicipalLayer); else map.removeLayer(limiteMunicipalLayer);
+});
+document.getElementById('toggleEspaciosVerdes').addEventListener('change', e => {
+  if (!espaciosVerdesLayer) return;
+  if (e.target.checked) map.addLayer(espaciosVerdesLayer); else map.removeLayer(espaciosVerdesLayer);
+});
+document.getElementById('toggleArteriasPrimarias').addEventListener('change', e => {
+  if (!arteriasPrimariasLayer) return;
+  if (e.target.checked) map.addLayer(arteriasPrimariasLayer); else map.removeLayer(arteriasPrimariasLayer);
+});
+document.getElementById('toggleEjesRegionales').addEventListener('change', e => {
+  if (!ejesRegionalesLayer) return;
+  if (e.target.checked) map.addLayer(ejesRegionalesLayer); else map.removeLayer(ejesRegionalesLayer);
+});
+document.getElementById('toggleZonificacionFiscal').addEventListener('change', e => {
+  if (!zonificacionFiscalLayer) return;
+  if (e.target.checked) map.addLayer(zonificacionFiscalLayer); else map.removeLayer(zonificacionFiscalLayer);
+});
+document.getElementById('toggleCurvasNivel').addEventListener('change', e => {
+  curvasNivelVisibleToggle = e.target.checked;
+  actualizarVisibilidadCurvasNivel();
+});
+document.getElementById('toggleCallesComunes').addEventListener('change', e => {
+  callesComunesVisibleToggle = e.target.checked;
+  actualizarVisibilidadCallesComunes();
 });
 for (const key of ['Agua', 'Gas', 'Cloaca']) {
   document.getElementById('toggleSvc' + key).addEventListener('change', e => {
