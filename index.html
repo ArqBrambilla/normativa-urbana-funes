@@ -8,7 +8,7 @@
 <style>
   * { box-sizing: border-box; }
   html, body { margin:0; padding:0; height:100%; font-family: system-ui, sans-serif; color:#1a1a1a; }
-  #topbar { height:52px; display:flex; align-items:center; gap:10px; padding:0 14px; background:#1f2a24; color:#fff; }
+  #topbar { height:52px; display:flex; align-items:center; gap:10px; padding:0 14px; background:#074A1F; color:#fff; }
   #topbar h1 { font-size:14px; margin:0; font-weight:600; }
   #topbar .tag { font-size:10px; background:#3c3; color:#042; padding:2px 7px; border-radius:10px; }
   #noticebar { height:30px; display:flex; align-items:center; gap:6px; padding:0 14px; background:#fff6e0; color:#6b4e00; font-size:12px; border-bottom:1px solid #f0dca0; }
@@ -18,11 +18,11 @@
   #layersSidebar { width:260px; flex:0 0 260px; height:100%; overflow-y:auto; background:#fafaf8; border-right:1px solid #ddd; padding:14px; }
   #searchBox { display:flex; gap:6px; margin-bottom:12px; }
   #searchInput { flex:1; padding:8px 10px; border:1px solid #ccc; border-radius:6px; font-size:13px; }
-  #searchBtn { padding:8px 12px; border:none; background:#185fa5; color:#fff; border-radius:6px; font-size:13px; cursor:pointer; }
+  #searchBtn { padding:8px 12px; border:none; background:#20642B; color:#fff; border-radius:6px; font-size:13px; cursor:pointer; }
   #searchBtn:active { transform: scale(0.97); }
   #searchStatus { font-size:12px; color:#888; min-height:16px; margin-bottom:10px; }
   .card { background:#fff; border:1px solid #e3e3e0; border-radius:10px; padding:12px; margin-bottom:14px; }
-  .zona-badge { display:inline-block; background:#2563eb; color:#fff; font-size:12px; font-weight:600; padding:2px 9px; border-radius:6px; }
+  .zona-badge { display:inline-block; background:#20642B; color:#fff; font-size:12px; font-weight:600; padding:2px 9px; border-radius:6px; }
   .lote-tooltip { display:flex; align-items:center; gap:5px; background:#1f2937; border:none; color:#fff; font-size:12px; font-weight:600; letter-spacing:.01em; padding:5px 10px; border-radius:20px; box-shadow:0 2px 8px rgba(0,0,0,0.3); }
   .lote-tooltip .ico { font-size:13px; line-height:1; }
   .lote-tooltip::before { display:none; }
@@ -46,21 +46,21 @@
   .topics-title { font-size:11px; text-transform:uppercase; letter-spacing:.03em; color:#999; font-weight:600; margin-bottom:6px; }
   .topic-item { margin-bottom:6px; }
   .topic-item summary {
-    cursor:pointer; font-size:12px; color:#185fa5; font-weight:600; list-style:none;
+    cursor:pointer; font-size:12px; color:#20642B; font-weight:600; list-style:none;
     display:flex; align-items:center; justify-content:space-between; gap:6px;
     border:1px solid #e3e3e0; background:#fafaf8; border-radius:8px; padding:7px 10px;
   }
   .topic-item summary::-webkit-details-marker { display:none; }
-  .topic-item summary .ico { color:#185fa5; margin-right:5px; }
+  .topic-item summary .ico { color:#20642B; margin-right:5px; }
   .topic-item summary::after { content:"▾"; color:#999; flex:0 0 auto; }
   .topic-item[open] summary::after { content:"▴"; }
   .topic-item .topic-body { font-size:12px; color:#444; line-height:1.5; padding:8px 3px 2px; }
   .topic-item .topic-body dt { font-weight:600; color:#222; margin-top:6px; }
   .topic-item .topic-body dt:first-child { margin-top:0; }
   .topic-item .topic-body dd { margin:1px 0 0; }
-  .ejemplo { background:#f4f8fb; border-radius:6px; padding:8px 10px; margin-top:4px; font-size:12px; color:#1f4d73; }
+  .ejemplo { background:#eef6ef; border-radius:6px; padding:8px 10px; margin-top:4px; font-size:12px; color:#0f3d1e; }
   .warning-card { background:#fdecea; border:1px solid #e0a39c; border-radius:10px; padding:12px; margin-bottom:14px; font-size:13px; color:#7a271a; line-height:1.5; }
-  .simulador { background:#f4f8fb; border-radius:8px; padding:10px; margin-top:4px; }
+  .simulador { background:#eef6ef; border-radius:8px; padding:10px; margin-top:4px; }
   .simulador label { display:block; font-size:11px; color:#666; margin-bottom:2px; }
   .simulador input { width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px; }
   .sim-warn { background:#fff4e0; color:#7a4e00; font-size:12px; border-radius:6px; padding:7px 9px; margin-top:6px; line-height:1.4; }
@@ -224,7 +224,7 @@ function simuladorHTML(p) {
   const frenteDefault = parseNum(p.frente_min) || '';
   return `
     <div class="simulador">
-      <div style="font-size:12px; font-weight:600; color:#1f4d73; margin-bottom:8px;">Simulá con tu lote</div>
+      <div style="font-size:12px; font-weight:600; color:#0f3d1e; margin-bottom:8px;">Simulá con tu lote</div>
       <div style="display:flex; gap:8px;">
         <div style="flex:1;">
           <label>Superficie (m²)</label>
