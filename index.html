@@ -975,7 +975,10 @@ function mostrarFichaEnPunto(latlng) {
       if (!found && turf.booleanPointInPolygon(pt, lyr.feature)) {
         found = lyr.feature.properties;
         highlighted = lyr;
-        lyr.setStyle({ weight: 3, color: '#111', fillOpacity: 0.55 });
+        // Solo engrosamos el borde; no subimos la opacidad del relleno para que una
+        // zona con forma simple (ej. "AE", un rectángulo) no se vea como un bloque
+        // sólido oscuro al superponerse con las demás capas semitransparentes.
+        lyr.setStyle({ weight: 3, color: '#111' });
       }
     });
   }
