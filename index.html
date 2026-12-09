@@ -15,6 +15,7 @@
   #layout { position:absolute; top:82px; bottom:0; left:0; right:0; display:flex; }
   #map { flex:1 1 auto; height:100%; }
   #sidebar { width:320px; flex:0 0 320px; height:100%; overflow-y:auto; background:#fafaf8; border-left:1px solid #ddd; padding:14px; }
+  #layersSidebar { width:260px; flex:0 0 260px; height:100%; overflow-y:auto; background:#fafaf8; border-right:1px solid #ddd; padding:14px; }
   #searchBox { display:flex; gap:6px; margin-bottom:12px; }
   #searchInput { flex:1; padding:8px 10px; border:1px solid #ccc; border-radius:6px; font-size:13px; }
   #searchBtn { padding:8px 12px; border:none; background:#185fa5; color:#fff; border-radius:6px; font-size:13px; cursor:pointer; }
@@ -75,8 +76,9 @@
   #layersPanel[open] summary::after { content:"▴"; }
   @media (max-width: 720px) {
     #layout { flex-direction: column; }
-    #map { flex: 1 1 auto; min-height: 45%; }
-    #sidebar { width:100%; flex: 1 1 auto; border-left:none; border-top:1px solid #ddd; }
+    #map { flex: 1 1 auto; min-height: 45%; order: 1; }
+    #sidebar { width:100%; flex: 1 1 auto; border-left:none; border-top:1px solid #ddd; order: 2; }
+    #layersSidebar { width:100%; flex: 1 1 auto; border-right:none; border-top:1px solid #ddd; order: 3; }
   }
 </style>
 </head>
@@ -87,15 +89,7 @@
 </div>
 <div id="noticebar">⚠️ Herramienta informativa. No reemplaza el certificado oficial de factibilidad del Concejo.</div>
 <div id="layout">
-  <div id="map"></div>
-  <div id="sidebar">
-    <div id="searchBox">
-      <input id="searchInput" type="text" placeholder="Av. Santa Fe 1689, Funes" />
-      <button id="searchBtn">Buscar</button>
-    </div>
-    <div style="font-size:11px; color:#888; margin:-6px 0 10px;">Ingresá calle y altura (ej: "Av. Santa Fe 1689"), no esquina.</div>
-    <div id="searchStatus"></div>
-    <div id="result"><p class="empty-hint">Busc&aacute; una direcci&oacute;n o hac&eacute; clic en un lote del mapa para ver su ficha urban&iacute;stica.</p><div id="normativaGeneral"></div></div>
+  <div id="layersSidebar">
     <details class="card" id="layersPanel" open>
       <summary>Capas del mapa</summary>
       <div class="layer-group-title">Normativa</div>
@@ -170,6 +164,16 @@
       <div id="equipEstado" style="font-size:11px; color:#999; margin-top:6px;">Cargando...</div>
       <button id="btnActualizarEquip" style="margin-top:4px; padding:4px 8px; font-size:11px; border:1px solid #ccc; border-radius:5px; background:#fff; cursor:pointer;">🔄 Actualizar desde OpenStreetMap</button>
     </details>
+  </div>
+  <div id="map"></div>
+  <div id="sidebar">
+    <div id="searchBox">
+      <input id="searchInput" type="text" placeholder="Av. Santa Fe 1689, Funes" />
+      <button id="searchBtn">Buscar</button>
+    </div>
+    <div style="font-size:11px; color:#888; margin:-6px 0 10px;">Ingresá calle y altura (ej: "Av. Santa Fe 1689"), no esquina.</div>
+    <div id="searchStatus"></div>
+    <div id="result"><p class="empty-hint">Busc&aacute; una direcci&oacute;n o hac&eacute; clic en un lote del mapa para ver su ficha urban&iacute;stica.</p><div id="normativaGeneral"></div></div>
   </div>
 </div>
 
@@ -974,11 +978,10 @@ function mostrarFichaEnPunto(latlng) {
     geoLayer.eachLayer(lyr => {
       if (!found && turf.booleanPointInPolygon(pt, lyr.feature)) {
         found = lyr.feature.properties;
-        highlighted = lyr;
-        // Solo engrosamos el borde; no subimos la opacidad del relleno para que una
-        // zona con forma simple (ej. "AE", un rectángulo) no se vea como un bloque
-        // sólido oscuro al superponerse con las demás capas semitransparentes.
-        lyr.setStyle({ weight: 3, color: '#111' });
+        // No resaltamos el borde de la zona clickeada: muchas zonas son polígonos
+        // simples (rectángulos/trapecios), y un borde grueso sobre esa forma se ve
+        // como un rectángulo extraño flotando sobre el mapa. La ficha del costado
+        // ya indica qué zona es.
       }
     });
   }
