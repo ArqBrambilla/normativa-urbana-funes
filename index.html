@@ -26,6 +26,8 @@
   .lote-tooltip { display:flex; align-items:center; gap:5px; background:#1f2937; border:none; color:#fff; font-size:12px; font-weight:600; letter-spacing:.01em; padding:5px 10px; border-radius:20px; box-shadow:0 2px 8px rgba(0,0,0,0.3); }
   .lote-tooltip .ico { font-size:13px; line-height:1; }
   .lote-tooltip::before { display:none; }
+  .zona-label { background:transparent; border:none; box-shadow:none; padding:0; font-size:12px; font-weight:700; color:#1a1a1a; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff, 0 0 4px #fff; pointer-events:none; }
+  .zona-label::before { display:none; }
   .card table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
   .card td { padding:4px 0; border-top:1px solid #f0f0ee; }
   .card tr:first-child td { border-top:none; }
@@ -787,10 +789,13 @@ Promise.all([
   cargarEquipamiento(false);
 
   geoLayer = L.geoJSON(data, {
-    style: f => ({ color: colorFor(f.properties.zona_grupo), weight: 1, fillColor: colorFor(f.properties.zona_grupo), fillOpacity: 0.35 }),
+    style: f => ({ color: colorFor(f.properties.zona_grupo), weight: 2.5, fillColor: colorFor(f.properties.zona_grupo), fillOpacity: 0.35 }),
     onEachFeature: (f, lyr) => {
       lyr.on('mouseover', () => lyr.setStyle({ fillOpacity: 0.6 }));
       lyr.on('mouseout', () => lyr.setStyle({ fillOpacity: 0.35 }));
+      if (f.properties.cod_zona) {
+        lyr.bindTooltip(f.properties.cod_zona, { permanent: true, direction: 'center', className: 'zona-label', interactive: false });
+      }
     }
   }).addTo(map);
   // El click se maneja a nivel mapa (no por feature) para que siga funcionando
