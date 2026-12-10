@@ -177,6 +177,34 @@
     <div id="searchStatus"></div>
     <div id="result"><p class="empty-hint">Busc&aacute; una direcci&oacute;n o hac&eacute; clic en un lote del mapa para ver su ficha urban&iacute;stica.</p><div id="normativaGeneral"></div></div>
 
+    <details class="card" id="fotFosPanel">
+      <summary>📐 Calculá tu F.O.T. y F.O.S.</summary>
+      <div style="font-size:11px; color:#888; margin:8px 0 10px; line-height:1.4;">
+        Si ya tenés los metros cuadrados (de un plano, una obra existente o un anteproyecto), acá los convertís en los índices F.O.T. y F.O.S. para compararlos con los máximos permitidos en tu zona.
+      </div>
+      <div>
+        <label style="display:block; font-size:11px; color:#666;">Superficie del terreno (m²)</label>
+        <input type="number" id="ffST" min="0" oninput="recalcFotFos()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <div style="flex:1;">
+          <label style="display:block; font-size:11px; color:#666;">Cubierto en planta baja (m²)</label>
+          <input type="number" id="ffPB" min="0" oninput="recalcFotFos()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+        </div>
+        <div style="flex:1;">
+          <label style="display:block; font-size:11px; color:#666;">Total construido, todos los pisos (m²)</label>
+          <input type="number" id="ffTotal" min="0" oninput="recalcFotFos()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+        </div>
+      </div>
+      <div id="ffResultadoIndices" style="margin-top:10px;"></div>
+
+      <label style="display:block; font-size:11px; color:#666; margin:10px 0 4px;">Comparar con un área urbana</label>
+      <select id="ffZona" onchange="recalcFotFos()" style="width:100%; padding:6px 8px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;">
+        <option value="">Elegí un área...</option>
+      </select>
+      <div id="ffResultadoComparacion" style="margin-top:8px;"></div>
+    </details>
+
     <details class="card" id="plusvaliaPanel">
       <summary>🧮 Simulador de Plusvalía (Ord. 1213/19)</summary>
       <div style="font-size:11px; color:#888; margin:8px 0 10px; line-height:1.4;">
@@ -320,6 +348,56 @@ function recalcSimulador() {
     html += `<div class="sim-warn">Tu frente (${frente} m) es menor al mínimo de esta zona (${fmt(p.frente_min)}).</div>`;
   }
   document.getElementById('simResultado').innerHTML = html;
+}
+
+// --- Calculadora de F.O.T. / F.O.S. a partir de superficies ---
+function buildFotFosZonaOptions(data) {
+  const sel = document.getElementById('ffZona');
+  const vistos = new Set();
+  const porGrupo = {};
+  for (const f of data.features) {
+    const cod = f.properties.cod_zona;
+    if (!cod || vistos.has(cod)) continue;
+    vistos.add(cod);
+    const g = grupoDe(f.properties.zona_grupo);
+    (porGrupo[g] = porGrupo[g] || []).push(cod);
+  }
+  let html = '<option value="">Elegí un área...</option>';
+  for (const g of Object.keys(porGrupo).sort()) {
+    html += `<optgroup label="${nombres[g] || g}">`;
+    html += porGrupo[g].sort().map(cod => `<option value="${cod}">${cod}</option>`).join('');
+    html += '</optgroup>';
+  }
+  sel.innerHTML = html;
+}
+
+function recalcFotFos() {
+  const st = parseFloat(document.getElementById('ffST').value) || 0;
+  const pb = parseFloat(document.getElementById('ffPB').value) || 0;
+  const total = parseFloat(document.getElementById('ffTotal').value) || 0;
+  const elIdx = document.getElementById('ffResultadoIndices');
+  const elComp = document.getElementById('ffResultadoComparacion');
+  if (st <= 0) { elIdx.innerHTML = ''; elComp.innerHTML = ''; return; }
+
+  const fos = pb / st;
+  const fot = total / st;
+  elIdx.innerHTML = `<div class="ejemplo">F.O.S. (ocupación de suelo): <strong>${fos.toFixed(2)}</strong><br>F.O.T. (ocupación total): <strong>${fot.toFixed(2)}</strong></div>`;
+
+  const codZona = document.getElementById('ffZona').value;
+  if (!codZona || !geoData) { elComp.innerHTML = ''; return; }
+  const feat = geoData.features.find(f => f.properties.cod_zona === codZona);
+  if (!feat) { elComp.innerHTML = ''; return; }
+  const p = feat.properties;
+  const fotMax = typeof p.fot_max === 'number' ? p.fot_max : null;
+  const fosMax = typeof p.fos_max === 'number' ? p.fos_max : null;
+  let html = `<div class="ejemplo">En ${codZona}: F.O.T. máx/mín ${fmt(p.fot_max)} / ${fmt(p.fot_min)} — F.O.S. máx/mín ${fmt(p.fos_max)} / ${fmt(p.fos_min)}</div>`;
+  if (pb > 0 && fosMax != null && fos > fosMax) {
+    html += `<div class="sim-warn">Tu F.O.S. (${fos.toFixed(2)}) supera el máximo permitido en ${codZona} (${fosMax}).</div>`;
+  }
+  if (total > 0 && fotMax != null && fot > fotMax) {
+    html += `<div class="sim-warn">Tu F.O.T. (${fot.toFixed(2)}) supera el máximo permitido en ${codZona} (${fotMax}).</div>`;
+  }
+  elComp.innerHTML = html;
 }
 
 // --- Simulador de Plusvalía (Ordenanza 1213/19) ---
@@ -974,6 +1052,7 @@ Promise.all([
     map.fitBounds(geoLayer.getBounds());
   });
   buildLegend(data);
+  buildFotFosZonaOptions(data);
 }).catch(err => {
   document.getElementById('searchStatus').textContent = 'Error cargando datos: ' + err;
 });
