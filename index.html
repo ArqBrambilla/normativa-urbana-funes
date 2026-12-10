@@ -176,6 +176,64 @@
     <div style="font-size:11px; color:#888; margin:-6px 0 10px;">Ingresá calle y altura (ej: "Av. Santa Fe 1689"), no esquina.</div>
     <div id="searchStatus"></div>
     <div id="result"><p class="empty-hint">Busc&aacute; una direcci&oacute;n o hac&eacute; clic en un lote del mapa para ver su ficha urban&iacute;stica.</p><div id="normativaGeneral"></div></div>
+
+    <details class="card" id="plusvaliaPanel">
+      <summary>🧮 Simulador de Plusvalía (Ord. 1213/19)</summary>
+      <div style="font-size:11px; color:#888; margin:8px 0 10px; line-height:1.4;">
+        Estimación orientativa de la Contribución por Mejoras por mayor aprovechamiento urbanístico. No reemplaza el cálculo oficial del Concejo ni los valores verificados por el profesional o colegio actuante.
+      </div>
+      <label style="display:block; font-size:11px; color:#666; margin-bottom:4px;">¿Qué situación aplica?</label>
+      <select id="plusvaliaCaso" style="width:100%; padding:6px 8px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px; margin-bottom:10px;">
+        <option value="ph">PH+ / modificación de zonas para fraccionar (Art. 7, inciso b)</option>
+        <option value="superficie">Mayor superficie de edificación habilitada (Art. 7, inciso c)</option>
+      </select>
+
+      <div id="plusvaliaPH">
+        <div style="font-size:11px; color:#888; margin-bottom:8px;">Se calcula sobre el <strong>Monto de Obra</strong> de cada unidad (el de su liquidación, verificado por el profesional actuante). Si hay más de una unidad con ingreso independiente, se suman todos los montos.</div>
+        <div id="plusvaliaUnidades"></div>
+        <button type="button" id="btnAgregarUnidad" style="margin-top:4px; padding:5px 9px; font-size:11px; border:1px solid #cfd8e3; border-radius:5px; background:#fff; cursor:pointer;">+ Agregar otra unidad</button>
+        <div id="plusvaliaPHResultado" style="margin-top:10px;"></div>
+      </div>
+
+      <div id="plusvaliaSuperficie" style="display:none;">
+        <div style="font-size:11px; color:#888; margin-bottom:8px;">El "número BASE" lo fija el Colegio de Arquitectos de la 2ª Circunscripción de Santa Fe y se actualiza periódicamente — confirmá el valor vigente antes de usarlo.</div>
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1;">
+            <label style="display:block; font-size:11px; color:#666;">Número BASE ($/m²)</label>
+            <input type="number" id="supBase" oninput="recalcPlusvaliaSuperficie()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+          </div>
+          <div style="flex:1;">
+            <label style="display:block; font-size:11px; color:#666;">Superficie terreno (m²)</label>
+            <input type="number" id="supST" oninput="recalcPlusvaliaSuperficie()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <div style="flex:1;">
+            <label style="display:block; font-size:11px; color:#666;">F.O.T. anterior</label>
+            <input type="number" id="supFotAnt" step="0.01" oninput="recalcPlusvaliaSuperficie()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+          </div>
+          <div style="flex:1;">
+            <label style="display:block; font-size:11px; color:#666;">F.O.T. nuevo</label>
+            <input type="number" id="supFotNuevo" step="0.01" oninput="recalcPlusvaliaSuperficie()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <div style="flex:1;">
+            <label style="display:block; font-size:11px; color:#666;">F.O.S. anterior</label>
+            <input type="number" id="supFosAnt" step="0.01" oninput="recalcPlusvaliaSuperficie()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+          </div>
+          <div style="flex:1;">
+            <label style="display:block; font-size:11px; color:#666;">F.O.S. nuevo</label>
+            <input type="number" id="supFosNuevo" step="0.01" oninput="recalcPlusvaliaSuperficie()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+          </div>
+        </div>
+        <div id="plusvaliaSupResultado" style="margin-top:10px;"></div>
+      </div>
+
+      <div style="font-size:11px; color:#888; margin-top:10px; border-top:1px solid #e3e3e0; padding-top:8px; line-height:1.4;">
+        En ambos casos, la ordenanza permite solicitar al Concejo una variación de hasta el 40% sobre el resultado. No es un descuento automático: la viabilidad y el otorgamiento quedan a criterio de los concejales. Ante cualquier duda, podés acercarte al Concejo o hablar directamente con los concejales.
+      </div>
+    </details>
   </div>
 </div>
 
@@ -263,6 +321,73 @@ function recalcSimulador() {
   }
   document.getElementById('simResultado').innerHTML = html;
 }
+
+// --- Simulador de Plusvalía (Ordenanza 1213/19) ---
+function formatARS(n) {
+  return n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
+}
+
+let plusvaliaMontos = [null];
+
+function renderUnidadesPlusvalia() {
+  const cont = document.getElementById('plusvaliaUnidades');
+  cont.innerHTML = plusvaliaMontos.map((val, i) => `
+    <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+      <label style="font-size:11px; color:#666; min-width:62px;">Unidad ${i + 1}</label>
+      <input type="number" class="plusvalia-mo" data-idx="${i}" value="${val ?? ''}" placeholder="Monto de obra ($)" min="0"
+        oninput="onPlusvaliaMOInput(this)" style="flex:1; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+      ${plusvaliaMontos.length > 1 ? `<button type="button" onclick="quitarUnidadPlusvalia(${i})" style="border:none; background:none; color:#999; cursor:pointer; font-size:15px; line-height:1;">✕</button>` : ''}
+    </div>`).join('');
+}
+
+function onPlusvaliaMOInput(input) {
+  plusvaliaMontos[parseInt(input.dataset.idx)] = input.value;
+  recalcPlusvaliaPH();
+}
+
+function agregarUnidadPlusvalia() {
+  plusvaliaMontos.push(null);
+  renderUnidadesPlusvalia();
+  recalcPlusvaliaPH();
+}
+
+function quitarUnidadPlusvalia(idx) {
+  plusvaliaMontos.splice(idx, 1);
+  renderUnidadesPlusvalia();
+  recalcPlusvaliaPH();
+}
+
+function recalcPlusvaliaPH() {
+  const total = plusvaliaMontos.reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
+  const el = document.getElementById('plusvaliaPHResultado');
+  if (total <= 0) { el.innerHTML = ''; return; }
+  const cm = total * 0.40;
+  el.innerHTML = `<div class="ejemplo">Monto de obra total: <strong>$${formatARS(total)}</strong><br>Contribución por Mejoras (0,40 × MO): <strong>$${formatARS(cm)}</strong></div>`;
+}
+
+function recalcPlusvaliaSuperficie() {
+  const base = parseFloat(document.getElementById('supBase').value) || 0;
+  const st = parseFloat(document.getElementById('supST').value) || 0;
+  const fotAnt = parseFloat(document.getElementById('supFotAnt').value) || 0;
+  const fotNuevo = parseFloat(document.getElementById('supFotNuevo').value) || 0;
+  const fosAnt = parseFloat(document.getElementById('supFosAnt').value) || 0;
+  const fosNuevo = parseFloat(document.getElementById('supFosNuevo').value) || 0;
+  const el = document.getElementById('plusvaliaSupResultado');
+  if (!base || !st) { el.innerHTML = ''; return; }
+  const cm = 0.5 * base * st * (fosNuevo - fosAnt) + 0.5 * base * st * (fotNuevo - fotAnt);
+  let html = `<div class="ejemplo">Contribución por Mejoras estimada: <strong>$${formatARS(cm)}</strong></div>`;
+  if (cm <= 0) {
+    html += `<div class="sim-warn">El resultado da cero o negativo: revisá los valores — el F.O.T. y/o F.O.S. nuevo debería ser mayor al anterior.</div>`;
+  }
+  el.innerHTML = html;
+}
+
+renderUnidadesPlusvalia();
+document.getElementById('btnAgregarUnidad').addEventListener('click', agregarUnidadPlusvalia);
+document.getElementById('plusvaliaCaso').addEventListener('change', e => {
+  document.getElementById('plusvaliaPH').style.display = e.target.value === 'ph' ? '' : 'none';
+  document.getElementById('plusvaliaSuperficie').style.display = e.target.value === 'superficie' ? '' : 'none';
+});
 
 function topicItem(titulo, cuerpoHTML) {
   return `<details class="topic-item"><summary><span><span class="ico">ⓘ</span>${titulo}</span></summary><div class="topic-body">${cuerpoHTML}</div></details>`;
