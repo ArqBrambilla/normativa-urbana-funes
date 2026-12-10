@@ -94,48 +94,45 @@
   <div id="layersSidebar">
     <details class="card" id="layersPanel" open>
       <summary>Capas del mapa</summary>
-      <div class="layer-group-title">Normativa</div>
+      <div class="layer-group-title">Áreas urbanas</div>
       <label class="layer-toggle">
         <input type="checkbox" id="toggleZonificacion" checked />
-        Áreas urbanas (zonificación por colores)
+        Zonificación por colores
       </label>
       <div id="legendZonas"></div>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleAgua" checked />
+        <span class="legend-swatch" style="background:#64b5f6"></span> Restricción curso de agua
+      </label>
+      <div class="layer-group-title">Catastrales</div>
       <label class="layer-toggle">
         <input type="checkbox" id="toggleParcelas" checked />
         Parcelario (líneas de lote)
       </label>
       <label class="layer-toggle">
-        <input type="checkbox" id="toggleAgua" checked />
-        <span class="legend-swatch" style="background:#64b5f6"></span> Restricción curso de agua
-      </label>
-      <div class="layer-group-title">Capas de referencia</div>
-      <label class="layer-toggle">
         <input type="checkbox" id="toggleLimiteMunicipal" checked />
         <span class="legend-swatch" style="background:#222"></span> Límite municipal
-      </label>
-      <label class="layer-toggle">
-        <input type="checkbox" id="toggleEspaciosVerdes" checked />
-        <span class="legend-swatch" style="background:#4caf50"></span> Espacios verdes
-      </label>
-      <label class="layer-toggle">
-        <input type="checkbox" id="toggleArteriasPrimarias" />
-        <span class="legend-swatch" style="background:#e65100"></span> Arterias primarias
-      </label>
-      <label class="layer-toggle">
-        <input type="checkbox" id="toggleEjesRegionales" />
-        <span class="legend-swatch" style="background:#880e4f"></span> Ejes regionales (rutas)
       </label>
       <label class="layer-toggle">
         <input type="checkbox" id="toggleZonificacionFiscal" />
         <span class="legend-swatch" style="background:#7b1fa2"></span> Zonificación fiscal
       </label>
       <label class="layer-toggle">
-        <input type="checkbox" id="toggleCurvasNivel" />
-        <span class="legend-swatch" style="background:#8d6e63"></span> Curvas de nivel
+        <input type="checkbox" id="toggleEspaciosVerdes" checked />
+        <span class="legend-swatch" style="background:#4caf50"></span> Espacios verdes
+      </label>
+      <div class="layer-group-title">Ordenamiento vial</div>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleEjesRegionales" />
+        <span class="legend-swatch" style="background:#880e4f"></span> Sistema de ejes regionales
+      </label>
+      <label class="layer-toggle">
+        <input type="checkbox" id="toggleArteriasPrimarias" />
+        <span class="legend-swatch" style="background:#e65100"></span> Sistema de arterias primarias
       </label>
       <label class="layer-toggle">
         <input type="checkbox" id="toggleCallesComunes" />
-        <span class="legend-swatch" style="background:#777"></span> Calles comunes
+        <span class="legend-swatch" style="background:#777"></span> Sistema de calles locales
       </label>
       <div class="layer-group-title">Cobertura de servicios</div>
       <label class="layer-toggle">
@@ -796,28 +793,8 @@ fetch('parcelario_funes.geojson').then(r => r.json()).then(data => {
   actualizarVisibilidadParcelas();
 }).catch(err => console.warn('No se pudo cargar el parcelario:', err));
 
-let curvasNivelLayer = null;
-let curvasNivelVisibleToggle = false;
-const CURVAS_ZOOM_MIN = 13;
-
-function actualizarVisibilidadCurvasNivel() {
-  if (!curvasNivelLayer) return;
-  if (curvasNivelVisibleToggle && map.getZoom() >= CURVAS_ZOOM_MIN) {
-    if (!map.hasLayer(curvasNivelLayer)) map.addLayer(curvasNivelLayer);
-  } else {
-    if (map.hasLayer(curvasNivelLayer)) map.removeLayer(curvasNivelLayer);
-  }
-}
-
-fetch('curvas_de_nivel.geojson').then(r => r.json()).then(data => {
-  curvasNivelLayer = L.geoJSON(data, {
-    renderer: L.canvas(),
-    interactive: false,
-    style: { color: '#8d6e63', weight: 1, opacity: 0.6 }
-  });
-  map.on('zoomend', actualizarVisibilidadCurvasNivel);
-  actualizarVisibilidadCurvasNivel();
-}).catch(err => console.warn('No se pudieron cargar las curvas de nivel:', err));
+// Curvas de nivel: se saca de la app por ahora (a pedido), pero el archivo
+// curvas_de_nivel.geojson queda en el repo por si se retoma más adelante.
 
 let callesComunesLayer = null;
 let callesComunesVisibleToggle = false;
@@ -1105,10 +1082,6 @@ document.getElementById('toggleEjesRegionales').addEventListener('change', e => 
 document.getElementById('toggleZonificacionFiscal').addEventListener('change', e => {
   if (!zonificacionFiscalLayer) return;
   if (e.target.checked) map.addLayer(zonificacionFiscalLayer); else map.removeLayer(zonificacionFiscalLayer);
-});
-document.getElementById('toggleCurvasNivel').addEventListener('change', e => {
-  curvasNivelVisibleToggle = e.target.checked;
-  actualizarVisibilidadCurvasNivel();
 });
 document.getElementById('toggleCallesComunes').addEventListener('change', e => {
   callesComunesVisibleToggle = e.target.checked;
