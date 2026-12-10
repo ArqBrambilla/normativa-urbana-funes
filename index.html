@@ -230,7 +230,7 @@
         <div style="display:flex; gap:8px;">
           <div style="flex:1;">
             <label style="display:block; font-size:11px; color:#666;">Número BASE ($/m², de referencia)</label>
-            <input type="number" id="supBase" value="920000" oninput="recalcPlusvaliaSuperficie()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
+            <input type="text" inputmode="numeric" id="supBase" value="920.000" oninput="formatearMontoInput(this); recalcPlusvaliaSuperficie()" style="width:100%; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
           </div>
           <div style="flex:1;">
             <label style="display:block; font-size:11px; color:#666;">Superficie terreno (m²)</label>
@@ -407,6 +407,20 @@ function formatARS(n) {
   return n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
 }
 
+// Los montos en pesos se muestran como texto con puntos de miles (ej. "1.500.000")
+// para que no se confundan tantos dígitos seguidos; parseMonto saca esos puntos
+// para poder operar con el número.
+function parseMonto(str) {
+  if (!str) return 0;
+  const limpio = String(str).replace(/\./g, '').replace(/[^\d]/g, '');
+  return limpio ? parseInt(limpio, 10) : 0;
+}
+
+function formatearMontoInput(input) {
+  const num = parseMonto(input.value);
+  input.value = num ? num.toLocaleString('es-AR') : '';
+}
+
 let plusvaliaMontos = [null];
 
 function renderUnidadesPlusvalia() {
@@ -414,13 +428,14 @@ function renderUnidadesPlusvalia() {
   cont.innerHTML = plusvaliaMontos.map((val, i) => `
     <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
       <label style="font-size:11px; color:#666; min-width:62px;">Unidad ${i + 1}</label>
-      <input type="number" class="plusvalia-mo" data-idx="${i}" value="${val ?? ''}" placeholder="Monto de obra ($)" min="0"
+      <input type="text" inputmode="numeric" class="plusvalia-mo" data-idx="${i}" value="${val ?? ''}" placeholder="Monto de obra ($)"
         oninput="onPlusvaliaMOInput(this)" style="flex:1; padding:5px 7px; border:1px solid #cfd8e3; border-radius:5px; font-size:13px;" />
       ${plusvaliaMontos.length > 1 ? `<button type="button" onclick="quitarUnidadPlusvalia(${i})" style="border:none; background:none; color:#999; cursor:pointer; font-size:15px; line-height:1;">✕</button>` : ''}
     </div>`).join('');
 }
 
 function onPlusvaliaMOInput(input) {
+  formatearMontoInput(input);
   plusvaliaMontos[parseInt(input.dataset.idx)] = input.value;
   recalcPlusvaliaPH();
 }
@@ -438,7 +453,7 @@ function quitarUnidadPlusvalia(idx) {
 }
 
 function recalcPlusvaliaPH() {
-  const total = plusvaliaMontos.reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
+  const total = plusvaliaMontos.reduce((acc, v) => acc + parseMonto(v), 0);
   const el = document.getElementById('plusvaliaPHResultado');
   if (total <= 0) { el.innerHTML = ''; return; }
   const cm = total * 0.40;
@@ -446,7 +461,7 @@ function recalcPlusvaliaPH() {
 }
 
 function recalcPlusvaliaSuperficie() {
-  const base = parseFloat(document.getElementById('supBase').value) || 0;
+  const base = parseMonto(document.getElementById('supBase').value);
   const st = parseFloat(document.getElementById('supST').value) || 0;
   const fotAnt = parseFloat(document.getElementById('supFotAnt').value) || 0;
   const fotNuevo = parseFloat(document.getElementById('supFotNuevo').value) || 0;
